@@ -177,6 +177,7 @@ const savedSnapshots = ref([])
 let viewer = null
 let playbackAnimationId = null
 let lastUpdateTime = 0
+let accumulatedTime = 0
 
 // 计算属性
 const totalFrames = computed(() => playbackStore.totalFrames)
@@ -313,6 +314,7 @@ const startPlayback = () => {
   
   isPlaying.value = true
   lastUpdateTime = performance.now()
+  accumulatedTime = 0
   
   const animate = (currentTime) => {
     if (!isPlaying.value) return
@@ -320,10 +322,16 @@ const startPlayback = () => {
     const deltaTime = (currentTime - lastUpdateTime) / 1000
     lastUpdateTime = currentTime
     
-    // 计算应该前进的帧数
-    const framesToAdvance = Math.floor(deltaTime * playbackSpeed.value * 10) // 假设 10 FPS
+    // 累加时间
+    accumulatedTime += deltaTime * playbackSpeed.value
+    
+    // 计算应该前进的帧数（使用累加时间，避免小时间增量被截断）
+    const framesToAdvance = Math.floor(accumulatedTime / frameDuration.value)
     
     if (framesToAdvance > 0) {
+      // 减去已使用的时间
+      accumulatedTime -= framesToAdvance * frameDuration.value
+      
       currentFrame.value += framesToAdvance
       
       // 检查是否到达末尾
